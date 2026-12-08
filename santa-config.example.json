@@ -1,0 +1,6 @@
+[
+    { "id": "ab1", "name": "Alex", "excludes": ["cd2"], "santaTo": "" },
+    { "id": "cd2", "name": "Sam", "excludes": ["ab1"], "santaTo": "" },
+    { "id": "ef3", "name": "Jo", "excludes": [], "santaTo": "" },
+    { "id": "gh4", "name": "Kim", "excludes": [], "santaTo": "" }
+]

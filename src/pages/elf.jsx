@@ -14,15 +14,18 @@ export default function Elf() {
 
     const { elfId } = useParams()
 
-    useEffect(async () => {
-        if (elfId) {
-            const data = await getElf(elfId)
-            setElfData(data)
-            if (!data) {
+    useEffect(() => {
+        if (!elfId) return
+
+        const loadElf = async () => {
+            try {
+                setElfData(await getElf(elfId))
+            } catch (error) {
                 setLoadingMessage("Hmmm something went wrong. Do you have the correct url?")
             }
         }
 
+        loadElf()
     }, [elfId])
 
     useEffect(() => {
@@ -32,11 +35,15 @@ export default function Elf() {
     }, [elfData])
 
     const onDeleteListItem = async (id) => {
-        await deleteListItem(elfId, id)
-        const newElfData = await getElf(elfId)
+        try {
+            await deleteListItem(elfId, id)
+            const newElfData = await getElf(elfId)
 
-        if (newElfData) {
-            setElfList(newElfData.list)
+            if (newElfData) {
+                setElfList(newElfData.list)
+            }
+        } catch (error) {
+            setErrorMessage(error.message)
         }
     }
     
@@ -76,28 +83,31 @@ export default function Elf() {
             return
         }
 
-        const newList = elfList
-        const newListItem = {"id": crypto.randomUUID(), "link": newListItemLink, "notes": newListnewListItemLinkNotes} //TODO input validation
-        newList.push(newListItem)
+        const newListItem = {"id": crypto.randomUUID(), "link": newListItemLink, "notes": newListnewListItemLinkNotes}
+        const newList = [...elfList, newListItem]
 
-        const savedList = await saveListForElf(elfData.id, newList) // TODO error checking
-        setElfList(savedList)
+        try {
+            const savedList = await saveListForElf(elfId, newList)
+            setElfList(savedList)
 
-        setNewListItemLink("")
-        setNewListnewListItemLinkNotes("")
+            setNewListItemLink("")
+            setNewListnewListItemLinkNotes("")
+        } catch (error) {
+            setErrorMessage(error.message)
+        }
       }
 
       const newItemForm = (
         <form>
         <div className="mb-3 w-75 ">
-            <label for="link" className="form-label">
+            <label htmlFor="link" className="form-label">
                 Product link
             </label>
             <input type="text" className="form-control" id="link"
                 value={newListItemLink} onChange={(change) => onInputChange(setNewListItemLink, change)} required />
         </div>
         <div className="mb-3 w-75">
-            <label for="description" className="form-label">
+            <label htmlFor="description" className="form-label">
                 Description (optional)
             </label>
             <textarea
