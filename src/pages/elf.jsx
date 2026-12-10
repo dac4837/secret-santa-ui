@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import { getElf, deleteListItem, saveListForElf } from "../utils";
 import SantaList from "../components/santaList";
 
@@ -14,15 +14,18 @@ export default function Elf() {
 
     const { elfId } = useParams()
 
-    useEffect(async () => {
-        if (elfId) {
-            const data = await getElf(elfId)
-            setElfData(data)
-            if (!data) {
+    useEffect(() => {
+        if (!elfId) return
+
+        const loadElf = async () => {
+            try {
+                setElfData(await getElf(elfId))
+            } catch (error) {
                 setLoadingMessage("Hmmm something went wrong. Do you have the correct url?")
             }
         }
 
+        loadElf()
     }, [elfId])
 
     useEffect(() => {
@@ -32,11 +35,15 @@ export default function Elf() {
     }, [elfData])
 
     const onDeleteListItem = async (id) => {
-        await deleteListItem(elfId, id)
-        const newElfData = await getElf(elfId)
+        try {
+            await deleteListItem(elfId, id)
+            const newElfData = await getElf(elfId)
 
-        if (newElfData) {
-            setElfList(newElfData.list)
+            if (newElfData) {
+                setElfList(newElfData.list)
+            }
+        } catch (error) {
+            setErrorMessage(error.message)
         }
     }
     
@@ -57,47 +64,41 @@ export default function Elf() {
     
       }
 
-      function isValidHttpUrl(string) {
-        let url;
-        
-        try {
-          url = new URL(string);
-        } catch (_) {
-          return false;  
-        }
-      
-        return url.protocol === "http:" || url.protocol === "https:";
-      }
-    
       const onSubmit = async () => {
 
-        if(!isValidHttpUrl(newListItemLink)) {
-            setErrorMessage("Link is not a valid url. Don't forget to add https:// to the beginning!")
+        const link = newListItemLink.trim()
+
+        if (!link) {
+            setErrorMessage("Enter a product link or name.")
             return
         }
 
-        const newList = elfList
-        const newListItem = {"id": crypto.randomUUID(), "link": newListItemLink, "notes": newListnewListItemLinkNotes} //TODO input validation
-        newList.push(newListItem)
+        const newListItem = {"id": crypto.randomUUID(), "link": link, "notes": newListnewListItemLinkNotes}
+        const newList = [...elfList, newListItem]
 
-        const savedList = await saveListForElf(elfData.id, newList) // TODO error checking
-        setElfList(savedList)
+        try {
+            const savedList = await saveListForElf(elfId, newList)
+            setElfList(savedList)
 
-        setNewListItemLink("")
-        setNewListnewListItemLinkNotes("")
+            setNewListItemLink("")
+            setNewListnewListItemLinkNotes("")
+        } catch (error) {
+            setErrorMessage(error.message)
+        }
       }
 
       const newItemForm = (
         <form>
         <div className="mb-3 w-75 ">
-            <label for="link" className="form-label">
-                Product link
+            <label htmlFor="link" className="form-label">
+                Product link or name
             </label>
             <input type="text" className="form-control" id="link"
-                value={newListItemLink} onChange={(change) => onInputChange(setNewListItemLink, change)} required />
+                value={newListItemLink} onChange={(change) => onInputChange(setNewListItemLink, change)} aria-describedby="link-hint" required />
+            <div id="link-hint" className="form-text">Add https:// to the start of a web address to make it a clickable link</div>
         </div>
         <div className="mb-3 w-75">
-            <label for="description" className="form-label">
+            <label htmlFor="description" className="form-label">
                 Description (optional)
             </label>
             <textarea
