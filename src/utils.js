@@ -1,5 +1,15 @@
 import axios from "axios";
 
+// Only http(s) values become clickable links; anything else is shown as plain text
+export function isValidHttpUrl(value) {
+    try {
+        const { protocol } = new URL(value)
+        return protocol === "http:" || protocol === "https:"
+    } catch {
+        return false
+    }
+}
+
 
 async function getListForElf(id) {
 

@@ -5,6 +5,8 @@
 /.pnp
 .pnp.js
 
+.local-dev
+
 # testing
 /coverage
 

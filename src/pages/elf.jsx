@@ -64,26 +64,16 @@ export default function Elf() {
     
       }
 
-      function isValidHttpUrl(string) {
-        let url;
-        
-        try {
-          url = new URL(string);
-        } catch (_) {
-          return false;  
-        }
-      
-        return url.protocol === "http:" || url.protocol === "https:";
-      }
-    
       const onSubmit = async () => {
 
-        if(!isValidHttpUrl(newListItemLink)) {
-            setErrorMessage("Link is not a valid url. Don't forget to add https:// to the beginning!")
+        const link = newListItemLink.trim()
+
+        if (!link) {
+            setErrorMessage("Enter a product link or name.")
             return
         }
 
-        const newListItem = {"id": crypto.randomUUID(), "link": newListItemLink, "notes": newListnewListItemLinkNotes}
+        const newListItem = {"id": crypto.randomUUID(), "link": link, "notes": newListnewListItemLinkNotes}
         const newList = [...elfList, newListItem]
 
         try {
@@ -101,10 +91,11 @@ export default function Elf() {
         <form>
         <div className="mb-3 w-75 ">
             <label htmlFor="link" className="form-label">
-                Product link
+                Product link or name
             </label>
             <input type="text" className="form-control" id="link"
-                value={newListItemLink} onChange={(change) => onInputChange(setNewListItemLink, change)} required />
+                value={newListItemLink} onChange={(change) => onInputChange(setNewListItemLink, change)} aria-describedby="link-hint" required />
+            <div id="link-hint" className="form-text">Add https:// to the start of a web address to make it a clickable link</div>
         </div>
         <div className="mb-3 w-75">
             <label htmlFor="description" className="form-label">

@@ -1,14 +1,17 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi } from 'vitest'
-import SantaList, { isHttpUrl } from './santaList'
+import SantaList from './santaList'
+import { isValidHttpUrl } from '../utils'
 
-describe('isHttpUrl', () => {
+describe('isValidHttpUrl', () => {
   it('accepts http and https only', () => {
-    expect(isHttpUrl('https://example.com/a')).toBe(true)
-    expect(isHttpUrl('http://example.com')).toBe(true)
-    expect(isHttpUrl('javascript:alert(1)')).toBe(false)
-    expect(isHttpUrl('not a url')).toBe(false)
+    expect(isValidHttpUrl('https://example.com/a')).toBe(true)
+    expect(isValidHttpUrl('http://example.com')).toBe(true)
+    expect(isValidHttpUrl('javascript:alert(1)')).toBe(false)
+    expect(isValidHttpUrl('not a url')).toBe(false)
+    expect(isValidHttpUrl('Note: foo')).toBe(false)
+    expect(isValidHttpUrl('example.com')).toBe(false)
   })
 })
 
@@ -18,14 +21,29 @@ describe('SantaList', () => {
     expect(screen.getByText('No items yet!')).toBeInTheDocument()
   })
 
-  it('renders http links as anchors and other links as text', () => {
+  it('renders http links as anchors and names or other values as text', () => {
     const list = [
-      { id: '1', link: 'https://example.com', notes: 'blue' },
-      { id: '2', link: 'javascript:alert(1)', notes: '' },
+      { id: '1', link: 'https://example.com/x', notes: 'blue' },
+      { id: '2', link: 'Blue socks', notes: '' },
+      { id: '3', link: 'javascript:alert(1)', notes: '' },
     ]
     render(<SantaList list={list} />)
-    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com')
+    const link = screen.getByRole('link')
+    expect(link).toHaveAttribute('href', 'https://example.com/x')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText('Blue socks').closest('a')).toBeNull()
     expect(screen.getByText('javascript:alert(1)').closest('a')).toBeNull()
+  })
+
+  it('truncates long urls for display but not names, keeping the full href', () => {
+    const url = 'https://example.com/' + 'a'.repeat(200)
+    const name = 'Blue socks '.repeat(20).trim()
+    render(<SantaList list={[{ id: '1', link: url, notes: '' }, { id: '2', link: name, notes: '' }]} />)
+    const link = screen.getByRole('link')
+    expect(link).toHaveAttribute('href', url)
+    expect(link).toHaveAttribute('title', url)
+    expect(link.textContent).toBe(url.substring(0, 100) + '...')
+    expect(screen.getByText(name)).toBeInTheDocument()
   })
 
   it('calls onDelete with the item id when editable', async () => {
